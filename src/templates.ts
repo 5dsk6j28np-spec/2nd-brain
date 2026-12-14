@@ -1,9 +1,10 @@
-import type { CornellContent, FreeContent, Note, NoteTemplate, PairsContent } from './db'
+import type { CornellContent, DocContent, FreeContent, Note, NoteTemplate, PairsContent } from './db'
 
 export const TEMPLATES: { id: NoteTemplate; label: string; hint: string }[] = [
   { id: 'cornell', label: 'Cornell', hint: 'Stichworte/Fragen, Notizen, Zusammenfassung' },
   { id: 'vocab', label: 'Vokabeln', hint: 'Wort und Übersetzung, z. B. Englisch, Französisch, Latein' },
   { id: 'definitions', label: 'Begriffe & Formeln', hint: 'Begriff und Erklärung, z. B. Mathe, Bio, Physik' },
+  { id: 'document', label: 'Arbeitsblatt / PDF', hint: 'PDFs und Fotos, mehrere Seiten hintereinander' },
   { id: 'free', label: 'Freitext', hint: 'Freie Notiz, z. B. Deutsch, Geschichte, Tagebuch' },
 ]
 
@@ -16,6 +17,8 @@ export function emptyContent(t: NoteTemplate): Note['content'] {
       return { pairs: [{ left: '', right: '' }] } satisfies PairsContent
     case 'free':
       return { text: '' } satisfies FreeContent
+    case 'document':
+      return { attachments: [] } satisfies DocContent
   }
 }
 
@@ -49,6 +52,9 @@ export function notePreview(note: Note, max = 160): string {
   if (note.template === 'cornell') {
     const c = note.content as CornellContent
     text = c.summary || c.notes || c.cues
+  } else if (note.template === 'document') {
+    const a = (note.content as DocContent).attachments
+    text = a.length ? `${a.length} ${a.length === 1 ? 'Datei' : 'Dateien'}: ${a.map((x) => x.name).join(', ')}` : ''
   } else if (note.template === 'free') {
     text = (note.content as FreeContent).text
   } else {

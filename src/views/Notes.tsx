@@ -1,9 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { db, uid, type Folder, type CornellContent, type FreeContent, type Note, type NoteTemplate, type PairsContent } from '../db'
+import { db, uid, type Folder, type CornellContent, type DocContent, type FreeContent, type Note, type NoteTemplate, type PairsContent } from '../db'
 import { newSrsState } from '../srs'
 import { TEMPLATES, cardsFromNote, emptyContent, notePreview } from '../templates'
 import { IconBack, IconFolder } from '../icons'
+import DocumentViewer from '../components/DocumentViewer'
+import { removeFiles } from '../files'
 
 export default function Notes({ initialId }: { initialId?: string }) {
   const isFolder = initialId?.startsWith('folder:')
@@ -120,7 +122,7 @@ export default function Notes({ initialId }: { initialId?: string }) {
             <div className="note-grid" style={{ marginTop: 20 }}>
               {shown.map((n) => (
                 <article key={n.id} className="note-card" onClick={() => setOpenId(n.id)}>
-                  <span className="tag">{TEMPLATES.find((t) => t.id === n.template)?.label}</span>
+                  <span className="tag">{TEMPLATES.find((t) => t.id === n.template)?.label}{n.attachments?.length ? ` · 📎 ${n.attachments.length}` : ''}</span>
                   <h4>{n.title || 'Ohne Titel'}</h4>
                   <p>{notePreview(n) || 'Leer'}</p>
                   <span className="meta">{[n.subject, all.find((f) => f.id === n.folderId)?.name, new Date(n.updatedAt).toLocaleDateString('de-DE')].filter(Boolean).join(' · ')}</span>
@@ -142,6 +144,9 @@ function NoteEditor({ note: initial, folders, onBack }: { note: Note; folders: F
   const decks = useLiveQuery(() => db.decks.toArray())
   const [deckId, setDeckId] = useState('')
   const [msg, setMsg] = useState('')
+  const isDoc = note.template === 'document'
+  const attachments = note.attachments ?? []
+  const [showFiles, setShowFiles] = useState(attachments.length > 0)
 
   const save = (patch: Partial<Note>) => {
     const next = { ...note, ...patch, updatedAt: Date.now() }
@@ -170,6 +175,8 @@ function NoteEditor({ note: initial, folders, onBack }: { note: Note; folders: F
   async function remove() {
     if (!confirm('Notiz löschen?')) return
     await db.notes.delete(note.id)
+    const ids = [...attachments, ...(isDoc ? (note.content as DocContent).attachments : [])].map((a) => a.id)
+    removeFiles(ids).catch(() => {})
     onBack()
   }
 
@@ -185,8 +192,15 @@ function NoteEditor({ note: initial, folders, onBack }: { note: Note; folders: F
             <option key={f.id} value={f.id}>{f.parentId ? `${folders.find((p) => p.id === f.parentId)?.name} / ` : ''}{f.name}</option>
           ))}
         </select>
+        {!isDoc && (
+          <button className={`ghost small ${showFiles ? 'on' : ''}`} onClick={() => setShowFiles(!showFiles)}>
+            📎 Anhänge{attachments.length ? ` (${attachments.length})` : ''}
+          </button>
+        )}
       </div>
 
+      <div className={showFiles && !isDoc ? 'write-split' : ''}>
+      <div className="write-main">
       {note.template === 'cornell' && <CornellEditor c={note.content as CornellContent} set={setContent} />}
       {(note.template === 'vocab' || note.template === 'definitions') && (
         <PairsEditor
@@ -195,12 +209,20 @@ function NoteEditor({ note: initial, folders, onBack }: { note: Note; folders: F
           labels={note.template === 'vocab' ? ['Wort', 'Übersetzung'] : ['Begriff / Formel', 'Erklärung']}
         />
       )}
+      {note.template === 'document' && <DocumentViewer content={note.content as DocContent} onChange={setContent} />}
       {note.template === 'free' && (
         <textarea className="free" value={(note.content as FreeContent).text} onChange={(e) => setContent({ text: e.target.value })} />
       )}
+      </div>
+      {showFiles && !isDoc && (
+        <aside className="write-side">
+          <DocumentViewer content={{ attachments }} onChange={(c) => save({ attachments: c.attachments })} />
+        </aside>
+      )}
+      </div>
 
       <div className="row">
-        {note.template !== 'free' && (
+        {note.template !== 'free' && note.template !== 'document' && (
           <>
             <select value={deckId} onChange={(e) => setDeckId(e.target.value)}>
               <option value="">Neuer Stapel aus Titel</option>

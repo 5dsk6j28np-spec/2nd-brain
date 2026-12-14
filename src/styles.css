@@ -318,3 +318,35 @@ kbd { margin-left: auto; font-family: var(--sans); font-size: 11px; color: var(-
 .count-badge span { font-size: 10.5px; color: var(--muted); }
 .count-badge.soon { background: var(--ink); color: var(--bg); }
 .count-badge.soon span { color: color-mix(in srgb, var(--bg) 70%, transparent); }
+
+/* Dokumente (PDFs, Fotos) */
+.doc { margin-top: 16px; }
+.doc-bar { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.doc-order { list-style: none; margin: 0 0 16px; padding: 6px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); counter-reset: f; }
+.doc-order li { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 14px; counter-increment: f; }
+.doc-order li::before { content: counter(f) '.'; color: var(--muted); width: 22px; }
+.doc-order a { color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-order .grow { flex: 1; }
+.doc-file { margin-bottom: 28px; scroll-margin-top: 20px; }
+.doc-file-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.doc-file-head a { margin-left: auto; color: var(--muted); text-decoration: none; font-size: 13px; }
+.pages { display: grid; gap: 14px; }
+.page { width: 100%; height: auto; display: block; background: #fff; border-radius: 6px; box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 6px 24px rgb(0 0 0 / .06); }
+img.page { max-height: none; }
+.doc-empty { border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 48px 24px; text-align: center; color: var(--muted); }
+
+/* Schreiben mit Anhängen nebeneinander */
+.write-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.write-side { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; padding-right: 4px; }
+.write-side .doc { margin-top: 16px; }
+.write-split .cornell { grid-template-columns: 1fr; grid-template-areas: 'cues' 'notes' 'summary'; }
+.write-split .cornell .cues { border-right: 0; border-bottom: 1px solid var(--line); }
+.write-split .cornell .cues textarea { min-height: 120px; }
+button.ghost.on { color: var(--ink); background: var(--sunken); }
+@media (max-width: 1100px) {
+  .write-split { grid-template-columns: 1fr; }
+  .write-side { position: static; max-height: none; }
+}
+.row > .folder-select { flex: 0 0 auto; min-width: 0; }
+.doc { max-width: 920px; }
+.write-side .doc { max-width: none; }

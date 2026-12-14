@@ -9,7 +9,7 @@ Persönlicher Planer für Oberstufe und Alltag: Notizen (Cornell und weitere Vor
 - **Fokus:** Lern-Timer mit Reise-Motiv (Ziel = Fach), Flugbuch und Lernzeit pro Fach.
 - **Suche** (⌘K / Strg+K) über Notizen, Ordner, Stapel, Karten, Aufgaben und Klausuren.
 - **Karten:** Stapel, Karten mit Text und Bildern, Lernen mit „Nochmal / Schwer / Gut / Einfach“ (SM-2, wie Anki).
-- **Notizen** in Ordnern (mit Unterordnern) und Vorlagen Cornell, Vokabeln, Begriffe & Formeln und Freitext. Aus Cornell-Fragen (`Frage :: Antwort`) und Tabellenzeilen werden per Knopfdruck Karteikarten.
+- **Notizen** in Ordnern (mit Unterordnern), mit angehängten PDFs und Fotos (beim Schreiben nebeneinander sichtbar), Vorlage „Arbeitsblatt / PDF“ für mehrseitige Dokumente, und Vorlagen Cornell, Vokabeln, Begriffe & Formeln und Freitext. Aus Cornell-Fragen (`Frage :: Antwort`) und Tabellenzeilen werden per Knopfdruck Karteikarten.
 - **Statistik:** heute wiederholt, Serie, Trefferquote, Verlauf der letzten 14 Tage, Kartenstand.
 - **Apple Kalender:** Termine eines iCloud-Kalenders erscheinen in der App; Aufgaben mit Datum lassen sich im Apple Kalender abonnieren.
 - **Sync:** Mit einem Konto (E-Mail + Passwort) gleichen sich alle Geräte automatisch ab.
@@ -48,6 +48,8 @@ Der Publishable Key darf öffentlich sein: Die Tabelle ist per Row Level Securit
 Wer die App schon vor ToDos und Kalender eingerichtet hat, führt einmal [`supabase/migration-002.sql`](supabase/migration-002.sql) im SQL Editor aus.
 
 Für Klausuren, Fokus-Timer und Ordner zusätzlich [`supabase/migration-003.sql`](supabase/migration-003.sql) ausführen.
+
+Für PDFs und Fotos (Dateispeicher) zusätzlich [`supabase/migration-004.sql`](supabase/migration-004.sql) ausführen.
 
 ### 4. Apple Kalender (Supabase Edge Function)
 

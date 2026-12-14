@@ -23,7 +23,7 @@ export interface Card extends SrsState {
   noteId?: string
 }
 
-export type NoteTemplate = 'cornell' | 'free' | 'vocab' | 'definitions'
+export type NoteTemplate = 'cornell' | 'free' | 'vocab' | 'definitions' | 'document'
 
 export interface CornellContent {
   cues: string
@@ -37,14 +37,36 @@ export interface FreeContent {
   text: string
 }
 
+/** Eine Datei in einem Dokument (PDF oder Foto). Die Datei selbst liegt in `files` bzw. Supabase Storage. */
+export interface Attachment {
+  id: string
+  name: string
+  kind: 'pdf' | 'image'
+  size: number
+}
+export interface DocContent {
+  attachments: Attachment[]
+}
+
+/** Lokale Kopie einer Datei (nicht über items synchronisiert, sondern über Supabase Storage). */
+export interface StoredFile {
+  id: string
+  blob: Blob
+  type: string
+  /** 1 = in Supabase Storage hochgeladen */
+  uploaded: 0 | 1
+}
+
 export interface Note {
   id: string
   /** Ordner, in dem die Notiz liegt (optional). */
   folderId?: string
+  /** Angehängte PDFs und Fotos (bei allen Vorlagen außer „Arbeitsblatt“, das sie im Inhalt führt). */
+  attachments?: Attachment[]
   title: string
   subject: string
   template: NoteTemplate
-  content: CornellContent | PairsContent | FreeContent
+  content: CornellContent | PairsContent | FreeContent | DocContent
   createdAt: number
   updatedAt: number
 }
@@ -119,6 +141,7 @@ export const db = new Dexie('2nd-brain') as Dexie & {
   folders: EntityTable<Folder, 'id'>
   exams: EntityTable<Exam, 'id'>
   focus: EntityTable<FocusSession, 'id'>
+  files: EntityTable<StoredFile, 'id'>
   tombstones: EntityTable<Tombstone, 'id'>
 }
 
@@ -151,6 +174,8 @@ db.version(4).stores({
   exams: 'id, date, updatedAt',
   focus: 'id, startedAt, updatedAt',
 })
+
+db.version(5).stores({ files: 'id, uploaded' })
 
 /** Während Daten vom Server übernommen werden, keine Zeitstempel/Tombstones setzen. */
 export const syncState = { applyingRemote: false }
