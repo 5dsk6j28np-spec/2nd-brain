@@ -27,3 +27,6 @@ alter table public.items enable row level security;
 drop policy if exists "eigene Einträge" on public.items;
 create policy "eigene Einträge" on public.items
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Neuere Supabase-Projekte vergeben keine Rechte mehr automatisch an neue Tabellen.
+grant select, insert, update, delete on public.items to authenticated;
