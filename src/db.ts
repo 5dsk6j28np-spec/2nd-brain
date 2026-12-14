@@ -16,6 +16,9 @@ export interface Card extends SrsState {
   back: string
   createdAt: number
   updatedAt?: number
+  /** Bilder als verkleinerte Data-URL (JPEG). */
+  frontImage?: string
+  backImage?: string
   /** Notiz, aus der die Karte erzeugt wurde (optional). */
   noteId?: string
 }
@@ -44,6 +47,26 @@ export interface Note {
   updatedAt: number
 }
 
+export interface Todo {
+  id: string
+  title: string
+  subject: string
+  /** Fälligkeitsdatum als YYYY-MM-DD, optional. */
+  due?: string
+  done: boolean
+  createdAt: number
+  updatedAt?: number
+}
+
+/** Ein Lernvorgang, Grundlage für die Statistik. */
+export interface ReviewLog {
+  id: string
+  cardId: string
+  rating: 'again' | 'hard' | 'good' | 'easy'
+  at: number
+  updatedAt?: number
+}
+
 /** Merkt sich gelöschte Einträge, damit die Löschung auf andere Geräte übertragen wird. */
 export interface Tombstone {
   id: string
@@ -51,13 +74,15 @@ export interface Tombstone {
   updatedAt: number
 }
 
-export type SyncKind = 'decks' | 'cards' | 'notes'
-export const SYNC_KINDS: SyncKind[] = ['decks', 'cards', 'notes']
+export type SyncKind = 'decks' | 'cards' | 'notes' | 'todos' | 'reviews'
+export const SYNC_KINDS: SyncKind[] = ['decks', 'cards', 'notes', 'todos', 'reviews']
 
 export const db = new Dexie('2nd-brain') as Dexie & {
   decks: EntityTable<Deck, 'id'>
   cards: EntityTable<Card, 'id'>
   notes: EntityTable<Note, 'id'>
+  todos: EntityTable<Todo, 'id'>
+  reviews: EntityTable<ReviewLog, 'id'>
   tombstones: EntityTable<Tombstone, 'id'>
 }
 
@@ -78,6 +103,11 @@ db.version(2)
     await tx.table('decks').toCollection().modify((d) => (d.updatedAt ??= d.createdAt))
     await tx.table('cards').toCollection().modify((c) => (c.updatedAt ??= c.createdAt))
   })
+
+db.version(3).stores({
+  todos: 'id, due, done, updatedAt',
+  reviews: 'id, cardId, at, updatedAt',
+})
 
 /** Während Daten vom Server übernommen werden, keine Zeitstempel/Tombstones setzen. */
 export const syncState = { applyingRemote: false }

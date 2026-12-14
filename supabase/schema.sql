@@ -2,7 +2,7 @@
 create table if not exists public.items (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
-  kind text not null check (kind in ('decks', 'cards', 'notes')),
+  kind text not null check (kind in ('decks', 'cards', 'notes', 'todos', 'reviews')),
   data jsonb,
   deleted boolean not null default false,
   updated_at bigint not null,
@@ -30,3 +30,15 @@ create policy "eigene Einträge" on public.items
 
 -- Neuere Supabase-Projekte vergeben keine Rechte mehr automatisch an neue Tabellen.
 grant select, insert, update, delete on public.items to authenticated;
+
+-- Kalender: geheimer Abo-Link für ToDos und der Freigabe-Link des iCloud-Kalenders.
+create table if not exists public.calendar_settings (
+  user_id uuid primary key default auth.uid() references auth.users on delete cascade,
+  feed_token uuid not null unique default gen_random_uuid(),
+  ical_url text
+);
+alter table public.calendar_settings enable row level security;
+drop policy if exists "eigene Einstellungen" on public.calendar_settings;
+create policy "eigene Einstellungen" on public.calendar_settings
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update on public.calendar_settings to authenticated;

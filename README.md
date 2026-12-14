@@ -2,16 +2,15 @@
 
 Persönlicher Planer für Oberstufe und Alltag: Notizen (Cornell und weitere Vorlagen) und Karteikarten mit Wiederholungsplan wie in Anki. Läuft als Web-App (PWA) auf iPhone, iPad und Mac, auch offline.
 
-## Funktionen (Stand Grundgerüst)
+## Funktionen
 
-- **Karteikarten:** Stapel anlegen, Karten erstellen, lernen mit „Nochmal / Schwer / Gut / Einfach“ (SM-2-Verfahren, wie Anki).
-- **Notizen** mit Vorlagen:
-  - **Cornell:** Stichworte/Fragen, Notizen, Zusammenfassung. Jede Zeile der Fragen-Spalte wird per Knopfdruck eine Karteikarte. Mit `Frage :: Antwort` gibst du die Antwort direkt an.
-  - **Vokabeln** und **Begriffe & Formeln:** Tabelle, jede Zeile wird eine Karteikarte.
-  - **Freitext.**
-- **Heute:** fällige Karten und zuletzt bearbeitete Notizen.
-
-- **Sync:** Mit einem Konto (E-Mail + Passwort) gleichen sich alle Geräte automatisch ab. Die Daten liegen lokal (IndexedDB) und zusätzlich in Supabase.
+- **Heute:** Begrüßung, fällige Karten, offene Aufgaben, heutige Termine aus dem Apple Kalender, zuletzt bearbeitete Notizen.
+- **Aufgaben:** ToDos mit Fälligkeitsdatum und Fach, gruppiert nach Überfällig / Heute / Demnächst / Ohne Datum.
+- **Karten:** Stapel, Karten mit Text und Bildern, Lernen mit „Nochmal / Schwer / Gut / Einfach“ (SM-2, wie Anki).
+- **Notizen** mit Vorlagen Cornell, Vokabeln, Begriffe & Formeln und Freitext. Aus Cornell-Fragen (`Frage :: Antwort`) und Tabellenzeilen werden per Knopfdruck Karteikarten.
+- **Statistik:** heute wiederholt, Serie, Trefferquote, Verlauf der letzten 14 Tage, Kartenstand.
+- **Apple Kalender:** Termine eines iCloud-Kalenders erscheinen in der App; Aufgaben mit Datum lassen sich im Apple Kalender abonnieren.
+- **Sync:** Mit einem Konto (E-Mail + Passwort) gleichen sich alle Geräte automatisch ab.
 
 ## Entwickeln
 
@@ -37,7 +36,18 @@ Im Repo unter **Settings → Pages** bei „Source“ **GitHub Actions** wählen
 2. Im Projekt unter **SQL Editor** den Inhalt von [`supabase/schema.sql`](supabase/schema.sql) ausführen.
 3. Project URL und Publishable Key stehen in [`.env`](.env) (bereits eingetragen).
 4. Unter **Authentication → URL Configuration** als Site URL `https://5dsk6j28np-spec.github.io/2nd-brain/` eintragen (dorthin führt der Bestätigungslink aus der E-Mail).
-5. In der App unter **Sync** ein Konto erstellen und auf jedem Gerät damit anmelden.
+5. In der App unter **Statistik → Konto & Sync** ein Konto erstellen und auf jedem Gerät damit anmelden.
 
 Der Publishable Key darf öffentlich sein: Die Tabelle ist per Row Level Security geschützt, jeder sieht nur seine eigenen Einträge.
 
+
+### 3. Update für bestehende Projekte
+
+Wer die App schon vor ToDos und Kalender eingerichtet hat, führt einmal [`supabase/migration-002.sql`](supabase/migration-002.sql) im SQL Editor aus.
+
+### 4. Apple Kalender (Supabase Edge Function)
+
+1. In Supabase links **Edge Functions** öffnen und eine neue Funktion mit dem Namen `calendar` im Editor anlegen.
+2. Den Inhalt von [`supabase/functions/calendar/index.ts`](supabase/functions/calendar/index.ts) einfügen und bereitstellen.
+3. In den Einstellungen der Funktion die JWT-Prüfung („Verify JWT“) ausschalten. Der Apple Kalender kann sich nicht anmelden; die Funktion prüft selbst, wer was sehen darf.
+4. In der App unter **Statistik → Apple Kalender** den Freigabe-Link eines iCloud-Kalenders einfügen und „Abonnieren“ antippen.

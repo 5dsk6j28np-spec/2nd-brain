@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { db, type Card } from '../db'
+import { db, uid, type Card } from '../db'
+import { IconBack } from '../icons'
 import { previewLabel, review, type Rating } from '../srs'
 
 const BUTTONS: { rating: Rating; label: string }[] = [
@@ -13,11 +14,13 @@ const BUTTONS: { rating: Rating; label: string }[] = [
 export default function Review({ deckId, onDone }: { deckId?: string; onDone: () => void }) {
   const [card, setCard] = useState<Card | null | undefined>(undefined)
   const [shown, setShown] = useState(false)
+  const [done, setDone] = useState(0)
+  const [total, setTotal] = useState(0)
 
   async function next() {
-    const now = Date.now()
-    const due = await db.cards.where('due').belowOrEqual(now).sortBy('due')
-    setCard(due.find((c) => !deckId || c.deckId === deckId) ?? null)
+    const due = (await db.cards.where('due').belowOrEqual(Date.now()).sortBy('due')).filter((c) => !deckId || c.deckId === deckId)
+    setTotal((t) => Math.max(t, due.length))
+    setCard(due[0] ?? null)
     setShown(false)
   }
 
@@ -28,36 +31,52 @@ export default function Review({ deckId, onDone }: { deckId?: string; onDone: ()
 
   async function rate(r: Rating) {
     if (!card) return
-    await db.cards.update(card.id, review(card, r))
+    await db.transaction('rw', db.cards, db.reviews, async () => {
+      await db.cards.update(card.id, review(card, r))
+      await db.reviews.add({ id: uid(), cardId: card.id, rating: r, at: Date.now() })
+    })
+    if (r !== 'again') setDone((d) => d + 1)
     next()
   }
 
-  if (card === undefined) return <p>Lädt …</p>
-  if (card === null)
-    return (
-      <section className="card-box">
-        <p className="big">🎉</p>
-        <p>Für heute alles gelernt.</p>
-        <button onClick={onDone}>Zurück</button>
-      </section>
-    )
+  if (card === undefined) return <p className="muted">Lädt …</p>
 
   return (
     <section>
-      <button className="link" onClick={onDone}>← Beenden</button>
-      <div className="flashcard" onClick={() => setShown(true)}>
-        <div className="front">{card.front}</div>
-        {shown ? <div className="back">{card.back}</div> : <p className="muted">Tippen zum Aufdecken</p>}
-      </div>
-      {shown && (
-        <div className="ratings">
-          {BUTTONS.map((b) => (
-            <button key={b.rating} className={b.rating} onClick={() => rate(b.rating)}>
-              {b.label}
-              <small>{previewLabel(card, b.rating)}</small>
-            </button>
-          ))}
+      <button className="ghost back" onClick={onDone}><IconBack /> Beenden</button>
+      {card === null ? (
+        <div className="flashcard" style={{ cursor: 'default' }}>
+          <div className="front">Geschafft.</div>
+          <div className="back">{done ? `${done} Karten gelernt. ` : ''}Für jetzt ist nichts mehr fällig.</div>
+          <button onClick={onDone}>Zurück</button>
         </div>
+      ) : (
+        <>
+          <div className="progress"><div style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></div>
+          <div className="flashcard" onClick={() => setShown(true)}>
+            {card.frontImage && <img src={card.frontImage} alt="" />}
+            <div className="front">{card.front}</div>
+            {shown ? (
+              <>
+                <div className="divider" />
+                {card.backImage && <img src={card.backImage} alt="" />}
+                <div className="back">{card.back}</div>
+              </>
+            ) : (
+              <p className="muted small">Tippen zum Aufdecken</p>
+            )}
+          </div>
+          {shown && (
+            <div className="ratings">
+              {BUTTONS.map((b) => (
+                <button key={b.rating} className={b.rating} onClick={() => rate(b.rating)}>
+                  {b.label}
+                  <small>{previewLabel(card, b.rating)}</small>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </section>
   )
