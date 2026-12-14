@@ -4,10 +4,12 @@ Persönlicher Planer für Oberstufe und Alltag: Notizen (Cornell und weitere Vor
 
 ## Funktionen
 
-- **Heute:** Begrüßung, fällige Karten, offene Aufgaben, heutige Termine aus dem Apple Kalender, zuletzt bearbeitete Notizen.
-- **Aufgaben:** ToDos mit Fälligkeitsdatum und Fach, gruppiert nach Überfällig / Heute / Demnächst / Ohne Datum.
+- **Heute (Dashboard):** Kennzahlen, Wochenübersicht mit Terminen und Aufgaben, Lernstapel, nächste Klausuren, bald Fälliges, zuletzt bearbeitete Notizen, Schnell-Eingabe.
+- **Planer:** Aufgaben mit Fälligkeitsdatum, Monatskalender und Übersicht nach Fach; Klausurenplan mit Countdown, legt auf Wunsch Lern-Aufgaben 7, 3 und 1 Tag vorher an.
+- **Fokus:** Lern-Timer mit Reise-Motiv (Ziel = Fach), Flugbuch und Lernzeit pro Fach.
+- **Suche** (⌘K / Strg+K) über Notizen, Ordner, Stapel, Karten, Aufgaben und Klausuren.
 - **Karten:** Stapel, Karten mit Text und Bildern, Lernen mit „Nochmal / Schwer / Gut / Einfach“ (SM-2, wie Anki).
-- **Notizen** mit Vorlagen Cornell, Vokabeln, Begriffe & Formeln und Freitext. Aus Cornell-Fragen (`Frage :: Antwort`) und Tabellenzeilen werden per Knopfdruck Karteikarten.
+- **Notizen** in Ordnern (mit Unterordnern) und Vorlagen Cornell, Vokabeln, Begriffe & Formeln und Freitext. Aus Cornell-Fragen (`Frage :: Antwort`) und Tabellenzeilen werden per Knopfdruck Karteikarten.
 - **Statistik:** heute wiederholt, Serie, Trefferquote, Verlauf der letzten 14 Tage, Kartenstand.
 - **Apple Kalender:** Termine eines iCloud-Kalenders erscheinen in der App; Aufgaben mit Datum lassen sich im Apple Kalender abonnieren.
 - **Sync:** Mit einem Konto (E-Mail + Passwort) gleichen sich alle Geräte automatisch ab.
@@ -44,6 +46,8 @@ Der Publishable Key darf öffentlich sein: Die Tabelle ist per Row Level Securit
 ### 3. Update für bestehende Projekte
 
 Wer die App schon vor ToDos und Kalender eingerichtet hat, führt einmal [`supabase/migration-002.sql`](supabase/migration-002.sql) im SQL Editor aus.
+
+Für Klausuren, Fokus-Timer und Ordner zusätzlich [`supabase/migration-003.sql`](supabase/migration-003.sql) ausführen.
 
 ### 4. Apple Kalender (Supabase Edge Function)
 

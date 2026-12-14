@@ -2,7 +2,7 @@
 create table if not exists public.items (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
-  kind text not null check (kind in ('decks', 'cards', 'notes', 'todos', 'reviews')),
+  kind text not null,
   data jsonb,
   deleted boolean not null default false,
   updated_at bigint not null,

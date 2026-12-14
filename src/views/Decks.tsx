@@ -6,8 +6,8 @@ import { newSrsState } from '../srs'
 import { imageToDataUrl } from '../util'
 import Review from './Review'
 
-export default function Decks() {
-  const [openId, setOpenId] = useState<string | null>(null)
+export default function Decks({ initialId }: { initialId?: string }) {
+  const [openId, setOpenId] = useState<string | null>(initialId ?? null)
   const decks = useLiveQuery(() => db.decks.orderBy('createdAt').toArray())
   const cards = useLiveQuery(() => db.cards.toArray())
   const [name, setName] = useState('')
@@ -35,21 +35,32 @@ export default function Decks() {
         <button className="primary">Anlegen</button>
       </form>
       {decks?.length ? (
-        <ul className="list">
+        <div className="deck-grid">
           {decks.map((d) => {
             const own = cards?.filter((c) => c.deckId === d.id) ?? []
             const due = own.filter((c) => c.due <= now).length
+            const mature = own.filter((c) => c.interval >= 21).length
+            const learning = own.filter((c) => c.reps > 0 && c.interval < 21).length
             return (
-              <li key={d.id} className="click" onClick={() => setOpenId(d.id)}>
-                <div className="grow">
-                  <span className="title">{d.name}</span>
-                  <span className="meta">{[d.subject, `${own.length} Karten`].filter(Boolean).join(' · ')}</span>
+              <article key={d.id} className="deck-card" onClick={() => setOpenId(d.id)}>
+                <div className="deck-top">
+                  <span className="meta">{d.subject || 'Ohne Fach'}</span>
+                  {due > 0 && <span className="tag">{due} fällig</span>}
                 </div>
-                {due > 0 && <span className="tag">{due} fällig</span>}
-              </li>
+                <h4>{d.name}</h4>
+                <div className="split thin">
+                  {own.length > 0 && (
+                    <>
+                      <div style={{ width: `${(mature / own.length) * 100}%`, background: 'var(--accent)' }} />
+                      <div style={{ width: `${(learning / own.length) * 100}%`, background: 'var(--hard)' }} />
+                    </>
+                  )}
+                </div>
+                <span className="meta">{own.length} Karten · {own.length ? Math.round((mature / own.length) * 100) : 0} % gefestigt</span>
+              </article>
             )
           })}
-        </ul>
+        </div>
       ) : (
         <p className="empty">Noch keine Stapel. Leg oben einen an oder erstelle Karten aus einer Notiz.</p>
       )}
@@ -108,14 +119,18 @@ function DeckDetail({ deck, onBack }: { deck: Deck; onBack: () => void }) {
         <button className="ghost danger" onClick={remove}>Stapel löschen</button>
       </div>
 
+      <div className="two-col even">
+      <div>
       <h2>Neue Karte</h2>
-      <form className="panel stack" onSubmit={add}>
+      <form className="panel stack sticky" onSubmit={add}>
         <textarea placeholder="Vorderseite" value={front} onChange={(e) => setFront(e.target.value)} />
         <ImagePicker value={frontImage} onChange={setFrontImage} label="Bild vorne" />
         <textarea placeholder="Rückseite" value={back} onChange={(e) => setBack(e.target.value)} />
         <ImagePicker value={backImage} onChange={setBackImage} label="Bild hinten" />
         <div><button className="primary">Karte hinzufügen</button></div>
       </form>
+      </div>
+      <div>
 
       <h2>Karten</h2>
       {cards?.length ? (
@@ -134,6 +149,8 @@ function DeckDetail({ deck, onBack }: { deck: Deck; onBack: () => void }) {
       ) : (
         <p className="empty">Noch keine Karten.</p>
       )}
+      </div>
+      </div>
     </section>
   )
 }

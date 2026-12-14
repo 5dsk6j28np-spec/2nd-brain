@@ -42,3 +42,18 @@ export function cardsFromNote(note: Note): { front: string; back: string }[] {
   }
   return []
 }
+
+/** Kurzer Vorschautext einer Notiz. */
+export function notePreview(note: Note, max = 160): string {
+  let text = ''
+  if (note.template === 'cornell') {
+    const c = note.content as CornellContent
+    text = c.summary || c.notes || c.cues
+  } else if (note.template === 'free') {
+    text = (note.content as FreeContent).text
+  } else {
+    text = (note.content as PairsContent).pairs.filter((p) => p.left).map((p) => `${p.left} – ${p.right}`).join(' · ')
+  }
+  text = text.replace(/\s+/g, ' ').trim()
+  return text.length > max ? text.slice(0, max - 1) + '…' : text
+}

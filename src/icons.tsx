@@ -25,3 +25,12 @@ export const IconBack = () => (
 export const IconTrash = () => (
   <svg {...base} width={18} height={18}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
 )
+export const IconFocus = () => (
+  <svg {...base}><path d="M21 4 3 11l7 2.5L12.5 21z" /><path d="m10 13.5 5-5" /></svg>
+)
+export const IconSearch = () => (
+  <svg {...base} width={18} height={18}><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
+)
+export const IconFolder = () => (
+  <svg {...base} width={18} height={18}><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2.5h9A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" /></svg>
+)
