@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
-import { syncNow } from '../sync'
+import { describeSyncError, syncNow } from '../sync'
 
 export default function Account() {
   const [session, setSession] = useState<Session | null>(null)
@@ -42,7 +42,7 @@ export default function Account() {
       await syncNow()
       setMsg('Alles synchronisiert.')
     } catch (e) {
-      setMsg(`Fehler: ${e instanceof Error ? e.message : String(e)}`)
+      setMsg(`Fehler: ${describeSyncError(e)}`)
     }
   }
 
