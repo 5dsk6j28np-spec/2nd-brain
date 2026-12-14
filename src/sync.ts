@@ -90,3 +90,18 @@ export function startAutoSync(onError: (e: unknown) => void) {
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && run())
   supabase.auth.onAuthStateChange((event) => event === 'SIGNED_IN' && run())
 }
+
+/** Macht Fehler von Supabase (einfache Objekte, kein Error) lesbar und gibt bei bekannten Ursachen einen Tipp. */
+export function describeSyncError(e: unknown): string {
+  if (typeof e !== 'object' || e === null) return String(e)
+  const err = e as { message?: string; code?: string; details?: string; hint?: string }
+  const parts = [err.message, err.details, err.hint].filter(Boolean)
+  const text = parts.length ? parts.join(' – ') : JSON.stringify(e)
+  const tips: Record<string, string> = {
+    PGRST205: 'Die Tabelle "items" fehlt: Bitte supabase/schema.sql im SQL Editor von Supabase ausführen.',
+    '42P01': 'Die Tabelle "items" fehlt: Bitte supabase/schema.sql im SQL Editor von Supabase ausführen.',
+    '42501': 'Keine Berechtigung: Bitte supabase/schema.sql erneut komplett ausführen (Row Level Security).',
+  }
+  const tip = err.code ? tips[err.code] : undefined
+  return tip ? `${tip} (${err.code}: ${text})` : err.code ? `${err.code}: ${text}` : text
+}
