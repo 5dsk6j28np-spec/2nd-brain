@@ -6,19 +6,19 @@ import { computeStats } from '../stats'
 import { feedUrl, getCalendarSettings, setIcalUrl, type CalendarSettings } from '../calendar'
 import { describeSyncError } from '../sync'
 import Account from './Account'
-
-const dayFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'narrow' })
-const longFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })
+import Bars from '../components/Bars'
 
 export default function Profile() {
   const [session, setSession] = useState<Session | null>(null)
   return (
     <section>
       <h1>Statistik</h1>
-      <p className="subtitle">Dein Lernfortschritt</p>
+      <p className="subtitle">Dein Lernfortschritt und Einstellungen</p>
       <Stats />
-      {session && <Calendar />}
-      <Account onSession={setSession} />
+      <div className="grid" style={{ marginTop: 8 }}>
+        <div className="span-6"><Account onSession={setSession} /></div>
+        {session && <div className="span-6"><Calendar /></div>}
+      </div>
     </section>
   )
 }
@@ -26,49 +26,64 @@ export default function Profile() {
 function Stats() {
   const reviews = useLiveQuery(() => db.reviews.toArray())
   const cards = useLiveQuery(() => db.cards.toArray())
-  if (!reviews || !cards) return null
-  const s = computeStats(reviews, cards)
-  const max = Math.max(1, ...s.perDay.map((d) => d.count))
+  const decks = useLiveQuery(() => db.decks.toArray())
+  const focus = useLiveQuery(() => db.focus.toArray())
+  if (!reviews || !cards || !decks || !focus) return null
+  const s = computeStats(reviews, cards, 30)
   const total = cards.length || 1
   const parts = [
     { key: 'new', label: 'Neu', value: s.cards.new, color: 'var(--line)' },
     { key: 'learning', label: 'Lernend', value: s.cards.learning, color: 'var(--hard)' },
     { key: 'mature', label: 'Gefestigt', value: s.cards.mature, color: 'var(--accent)' },
   ]
+  const week = focus.filter((f) => f.startedAt > Date.now() - 7 * 86400000).reduce((a, f) => a + f.minutes, 0)
+  const now = Date.now()
 
   return (
     <>
-      <div className="tiles">
+      <div className="kpis">
         <div className="tile"><div className="value">{s.today}</div><div className="label">heute wiederholt</div></div>
         <div className="tile"><div className="value">{s.streak}</div><div className="label">{s.streak === 1 ? 'Tag in Folge' : 'Tage in Folge'}</div></div>
         <div className="tile"><div className="value">{s.retention === null ? '–' : `${Math.round(s.retention * 100)} %`}</div><div className="label">richtig (30 Tage)</div></div>
+        <div className="tile"><div className="value">{week >= 60 ? `${Math.floor(week / 60)}h ${week % 60}` : week}<span className="unit">{week >= 60 ? '' : ' min'}</span></div><div className="label">Fokuszeit (7 Tage)</div></div>
       </div>
 
-      <h2>Letzte 14 Tage</h2>
-      <div className="panel">
-        <div className="chart" role="img" aria-label="Wiederholungen pro Tag">
-          {s.perDay.map((d) => {
-            const [y, m, day] = d.day.split('-').map(Number)
-            const date = new Date(y, m - 1, day)
-            return (
-              <div className="col" key={d.day}>
-                <span className="tip">{longFmt.format(date)}: {d.count}</span>
-                <div className={`bar ${d.count ? '' : 'zero'}`} style={{ height: `${(d.count / max) * 100}%` }} />
-                <span className="day">{dayFmt.format(date)}</span>
-              </div>
-            )
-          })}
+      <div className="grid">
+        <div className="panel span-8">
+          <div className="panel-head"><h3>Wiederholungen, letzte 30 Tage</h3></div>
+          <Bars data={s.perDay} height={180} />
         </div>
-      </div>
-
-      <h2>Karten ({cards.length})</h2>
-      <div className="panel">
-        <div className="split">
-          {parts.map((p) => p.value > 0 && <div key={p.key} style={{ width: `${(p.value / total) * 100}%`, background: p.color }} />)}
+        <div className="panel span-4">
+          <div className="panel-head"><h3>Karten ({cards.length})</h3></div>
+          <div className="big-number">{Math.round((s.cards.mature / total) * 100)} %<span className="meta"> gefestigt</span></div>
+          <div className="split">
+            {parts.map((p) => p.value > 0 && <div key={p.key} style={{ width: `${(p.value / total) * 100}%`, background: p.color }} />)}
+          </div>
+          <div className="legend">
+            {parts.map((p) => <span key={p.key} style={{ ['--c' as string]: p.color }}>{p.label} {p.value}</span>)}
+          </div>
         </div>
-        <div className="legend">
-          {parts.map((p) => <span key={p.key} style={{ ['--c' as string]: p.color }}>{p.label} {p.value}</span>)}
-        </div>
+        {decks.length > 0 && (
+          <div className="panel span-12">
+            <div className="panel-head"><h3>Stapel</h3></div>
+            <table className="table">
+              <thead><tr><th>Stapel</th><th>Fach</th><th className="num">Karten</th><th className="num">Fällig</th><th className="num">Gefestigt</th></tr></thead>
+              <tbody>
+                {decks.map((d) => {
+                  const own = cards.filter((c) => c.deckId === d.id)
+                  const mature = own.filter((c) => c.interval >= 21).length
+                  return (
+                    <tr key={d.id}>
+                      <td>{d.name}</td><td className="muted">{d.subject}</td><td className="num">{own.length}</td>
+                      <td className="num">{own.filter((c) => c.due <= now).length}</td>
+                      <td className="num">{own.length ? Math.round((mature / own.length) * 100) : 0} %</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </>
   )

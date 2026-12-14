@@ -39,6 +39,8 @@ export interface FreeContent {
 
 export interface Note {
   id: string
+  /** Ordner, in dem die Notiz liegt (optional). */
+  folderId?: string
   title: string
   subject: string
   template: NoteTemplate
@@ -58,6 +60,37 @@ export interface Todo {
   updatedAt?: number
 }
 
+export interface Folder {
+  id: string
+  name: string
+  parentId?: string
+  createdAt: number
+  updatedAt?: number
+}
+
+export interface Exam {
+  id: string
+  subject: string
+  title: string
+  /** YYYY-MM-DD */
+  date: string
+  time?: string
+  room?: string
+  topics: string
+  createdAt: number
+  updatedAt?: number
+}
+
+/** Eine Fokus-Einheit des Lern-Timers. */
+export interface FocusSession {
+  id: string
+  subject: string
+  minutes: number
+  startedAt: number
+  completed: boolean
+  updatedAt?: number
+}
+
 /** Ein Lernvorgang, Grundlage für die Statistik. */
 export interface ReviewLog {
   id: string
@@ -74,8 +107,8 @@ export interface Tombstone {
   updatedAt: number
 }
 
-export type SyncKind = 'decks' | 'cards' | 'notes' | 'todos' | 'reviews'
-export const SYNC_KINDS: SyncKind[] = ['decks', 'cards', 'notes', 'todos', 'reviews']
+export type SyncKind = 'decks' | 'cards' | 'notes' | 'todos' | 'reviews' | 'folders' | 'exams' | 'focus'
+export const SYNC_KINDS: SyncKind[] = ['decks', 'cards', 'notes', 'todos', 'reviews', 'folders', 'exams', 'focus']
 
 export const db = new Dexie('2nd-brain') as Dexie & {
   decks: EntityTable<Deck, 'id'>
@@ -83,6 +116,9 @@ export const db = new Dexie('2nd-brain') as Dexie & {
   notes: EntityTable<Note, 'id'>
   todos: EntityTable<Todo, 'id'>
   reviews: EntityTable<ReviewLog, 'id'>
+  folders: EntityTable<Folder, 'id'>
+  exams: EntityTable<Exam, 'id'>
+  focus: EntityTable<FocusSession, 'id'>
   tombstones: EntityTable<Tombstone, 'id'>
 }
 
@@ -107,6 +143,13 @@ db.version(2)
 db.version(3).stores({
   todos: 'id, due, done, updatedAt',
   reviews: 'id, cardId, at, updatedAt',
+})
+
+db.version(4).stores({
+  notes: 'id, subject, template, updatedAt, folderId',
+  folders: 'id, parentId, updatedAt',
+  exams: 'id, date, updatedAt',
+  focus: 'id, startedAt, updatedAt',
 })
 
 /** Während Daten vom Server übernommen werden, keine Zeitstempel/Tombstones setzen. */

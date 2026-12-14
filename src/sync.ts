@@ -40,6 +40,7 @@ async function doSync() {
       syncState.applyingRemote = true
       try {
         for (const r of rows as Row[]) {
+          if (!SYNC_KINDS.includes(r.kind)) continue
           const table = db.table(r.kind)
           const local = await table.get(r.id)
           const tomb = await db.tombstones.get(r.id)
@@ -100,7 +101,7 @@ export function describeSyncError(e: unknown): string {
   const tips: Record<string, string> = {
     PGRST205: 'Eine Tabelle fehlt in Supabase: Bitte supabase/migration-002.sql (bei neuem Projekt schema.sql) im SQL Editor ausführen.',
     '42P01': 'Die Tabelle "items" fehlt: Bitte supabase/schema.sql im SQL Editor von Supabase ausführen.',
-    '23514': 'Neue Datentypen (ToDos, Statistik) sind in Supabase noch nicht erlaubt: Bitte supabase/migration-002.sql im SQL Editor ausführen.',
+    '23514': 'Neue Datentypen sind in Supabase noch nicht erlaubt: Bitte supabase/migration-003.sql im SQL Editor ausführen.',
     '42501': 'Keine Berechtigung: Bitte im SQL Editor ausführen: grant select, insert, update, delete on public.items to authenticated;',
   }
   const tip = err.code ? tips[err.code] : undefined
