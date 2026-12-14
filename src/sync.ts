@@ -1,5 +1,6 @@
 import { db, SYNC_KINDS, syncState, type SyncKind } from './db'
 import { supabase } from './supabase'
+import { uploadPending } from './files'
 
 const LAST_PULL = 'sync.lastPull'
 const LAST_PUSH = 'sync.lastPush'
@@ -79,6 +80,9 @@ async function doSync() {
     if (error) throw error
   }
   localStorage.setItem(LAST_PUSH, String(startedAt))
+
+  // 3. Dateien (PDFs, Fotos) nachladen, die offline oder vor dem Anmelden hinzugefügt wurden.
+  await uploadPending()
 }
 
 /** Synchronisiert automatisch beim Start, alle 60 s, beim Zurückkehren in die App und bei Netz. */
@@ -104,6 +108,7 @@ export function describeSyncError(e: unknown): string {
     '23514': 'Neue Datentypen sind in Supabase noch nicht erlaubt: Bitte supabase/migration-003.sql im SQL Editor ausführen.',
     '42501': 'Keine Berechtigung: Bitte im SQL Editor ausführen: grant select, insert, update, delete on public.items to authenticated;',
   }
+  if (/bucket not found/i.test(text)) return `Der Dateispeicher fehlt: Bitte supabase/migration-004.sql im SQL Editor ausführen. (${text})`
   const tip = err.code ? tips[err.code] : undefined
   return tip ? `${tip} (${err.code}: ${text})` : err.code ? `${err.code}: ${text}` : text
 }
