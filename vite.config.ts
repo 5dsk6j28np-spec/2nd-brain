@@ -11,6 +11,8 @@ export default defineConfig({
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       workbox: {
         globPatterns: ['**/*.{js,mjs,css,html,svg,png}'],
+        // Texterkennung (ca. 13 MB) nicht vorab laden, sondern erst bei Bedarf.
+        globIgnores: ['ocr/**'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       },
       manifest: {

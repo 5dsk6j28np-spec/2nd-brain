@@ -38,11 +38,22 @@ export interface FreeContent {
 }
 
 /** Eine Datei in einem Dokument (PDF oder Foto). Die Datei selbst liegt in `files` bzw. Supabase Storage. */
+export interface Stroke {
+  tool: 'pen' | 'marker'
+  color: string
+  /** Strichbreite relativ zur Seitenbreite */
+  width: number
+  /** Punkte [x, y, Druck], x und y relativ zur Seitenbreite (0–1) */
+  points: [number, number, number][]
+}
+
 export interface Attachment {
   id: string
   name: string
   kind: 'pdf' | 'image'
   size: number
+  /** Handschrift und Markierungen je Seite (Schlüssel: Seitennummer ab 0) */
+  ink?: Record<string, Stroke[]>
 }
 export interface DocContent {
   attachments: Attachment[]
@@ -78,6 +89,8 @@ export interface Todo {
   /** Fälligkeitsdatum als YYYY-MM-DD, optional. */
   due?: string
   done: boolean
+  /** Gehört zum Lernplan dieser Klausur. */
+  examId?: string
   createdAt: number
   updatedAt?: number
 }

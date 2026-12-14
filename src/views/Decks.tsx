@@ -5,6 +5,7 @@ import { IconBack, IconImage, IconTrash } from '../icons'
 import { newSrsState } from '../srs'
 import { imageToDataUrl } from '../util'
 import Review from './Review'
+import PhotoCards from '../components/PhotoCards'
 
 export default function Decks({ initialId }: { initialId?: string }) {
   const [openId, setOpenId] = useState<string | null>(initialId ?? null)
@@ -88,6 +89,8 @@ function DeckDetail({ deck, onBack }: { deck: Deck; onBack: () => void }) {
   const [back, setBack] = useState('')
   const [frontImage, setFrontImage] = useState<string>()
   const [backImage, setBackImage] = useState<string>()
+  const [photo, setPhoto] = useState(false)
+  const [notice, setNotice] = useState('')
 
   if (learning) return <Review deckId={deck.id} onDone={() => setLearning(false)} />
 
@@ -116,8 +119,11 @@ function DeckDetail({ deck, onBack }: { deck: Deck; onBack: () => void }) {
       <p className="subtitle">{[deck.subject, `${cards?.length ?? 0} Karten`, `${due} fällig`].filter(Boolean).join(' · ')}</p>
       <div className="row">
         <button className="primary" disabled={!due} onClick={() => setLearning(true)}>Lernen</button>
+        <button onClick={() => setPhoto(!photo)}>📷 Karten aus Foto</button>
         <button className="ghost danger" onClick={remove}>Stapel löschen</button>
       </div>
+      {notice && <p className="muted small">{notice}</p>}
+      {photo && <PhotoCards deckId={deck.id} onDone={(m) => { setPhoto(false); setNotice(m) }} />}
 
       <div className="two-col even">
       <div>

@@ -6,6 +6,7 @@ import { TEMPLATES, cardsFromNote, emptyContent, notePreview } from '../template
 import { IconBack, IconFolder } from '../icons'
 import DocumentViewer from '../components/DocumentViewer'
 import { removeFiles } from '../files'
+import { backlinks, extractLinks, findByTitle, noteText } from '../links'
 
 export default function Notes({ initialId }: { initialId?: string }) {
   const isFolder = initialId?.startsWith('folder:')
@@ -16,7 +17,7 @@ export default function Notes({ initialId }: { initialId?: string }) {
   const [filter, setFilter] = useState<string | null>(null)
 
   const open = notes?.find((n) => n.id === openId)
-  if (open) return <NoteEditor key={open.id} note={open} folders={folders ?? []} onBack={() => setOpenId(null)} />
+  if (open) return <NoteEditor key={open.id} note={open} notes={notes ?? []} folders={folders ?? []} onOpen={setOpenId} onBack={() => setOpenId(null)} />
 
   async function create(template: NoteTemplate) {
     const now = Date.now()
@@ -138,7 +139,7 @@ export default function Notes({ initialId }: { initialId?: string }) {
   )
 }
 
-function NoteEditor({ note: initial, folders, onBack }: { note: Note; folders: Folder[]; onBack: () => void }) {
+function NoteEditor({ note: initial, notes, folders, onOpen, onBack }: { note: Note; notes: Note[]; folders: Folder[]; onOpen: (id: string) => void; onBack: () => void }) {
   // Lokaler Entwurf, damit beim Tippen der Cursor nicht springt; jede Änderung wird sofort gespeichert.
   const [note, setNote] = useState(initial)
   const decks = useLiveQuery(() => db.decks.toArray())
@@ -170,6 +171,18 @@ function NoteEditor({ note: initial, folders, onBack }: { note: Note; folders: F
       fresh.map((i) => ({ id: uid(), deckId: target, noteId: note.id, createdAt: Date.now(), ...i, ...newSrsState() })),
     )
     setMsg(`${fresh.length} neue Karteikarten erstellt.`)
+  }
+
+  /** Hängt [[Titel]] an den Fließtext (Freitext) bzw. an die Notizen-Spalte (Cornell) an. */
+  function insertLink(title: string) {
+    const link = `[[${title}]]`
+    if (note.template === 'free') {
+      const c = note.content as FreeContent
+      setContent({ text: c.text + (c.text && !c.text.endsWith('\n') ? ' ' : '') + link })
+    } else if (note.template === 'cornell') {
+      const c = note.content as CornellContent
+      setContent({ ...c, notes: c.notes + (c.notes && !c.notes.endsWith('\n') ? ' ' : '') + link })
+    }
   }
 
   async function remove() {
@@ -220,6 +233,8 @@ function NoteEditor({ note: initial, folders, onBack }: { note: Note; folders: F
         </aside>
       )}
       </div>
+
+      {note.template !== 'document' && <Links note={note} notes={notes} onOpen={onOpen} onInsert={insertLink} />}
 
       <div className="row">
         {note.template !== 'free' && note.template !== 'document' && (
@@ -282,5 +297,59 @@ function PairsEditor({ c, set, labels }: { c: PairsContent; set: (c: PairsConten
         <tr><td colSpan={3}><button className="ghost" onClick={() => set({ pairs: [...c.pairs, { left: '', right: '' }] })}>+ Zeile</button></td></tr>
       </tfoot>
     </table>
+  )
+}
+
+function Links({ note, notes, onOpen, onInsert }: { note: Note; notes: Note[]; onOpen: (id: string) => void; onInsert: (title: string) => void }) {
+  const out = extractLinks(noteText(note))
+  const back = backlinks(notes, note)
+  const canInsert = note.template === 'free' || note.template === 'cornell'
+  const others = notes.filter((n) => n.id !== note.id && n.title.trim()).sort((a, b) => a.title.localeCompare(b.title, 'de'))
+
+  async function openOrCreate(title: string) {
+    const found = findByTitle(notes, title)
+    if (found) return onOpen(found.id)
+    const id = uid()
+    const now = Date.now()
+    await db.notes.add({ id, title, subject: note.subject, folderId: note.folderId, template: 'free', content: { text: `Siehe auch [[${note.title}]]` }, createdAt: now, updatedAt: now })
+    onOpen(id)
+  }
+
+  return (
+    <div className="links panel">
+      <div className="links-col">
+        <h3>Verweist auf</h3>
+        {out.length ? (
+          <div className="link-chips">
+            {out.map((t) => {
+              const exists = !!findByTitle(notes, t)
+              return (
+                <button key={t} className={exists ? '' : 'missing'} onClick={() => openOrCreate(t)} title={exists ? 'Öffnen' : 'Notiz anlegen'}>
+                  {exists ? '→' : '+'} {t}
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="meta">Schreib [[Titel einer Notiz]] in den Text, um zu verlinken.</p>
+        )}
+        {canInsert && others.length > 0 && (
+          <select value="" onChange={(e) => e.target.value && onInsert(e.target.value)} aria-label="Notiz verlinken">
+            <option value="">+ Notiz verlinken …</option>
+            {others.map((n) => <option key={n.id} value={n.title}>{n.title}</option>)}
+          </select>
+        )}
+      </div>
+      <div className="links-col">
+        <h3>Erwähnt in</h3>
+        {back.length ? (
+          <div className="link-chips">
+            {back.map((n) => <button key={n.id} onClick={() => onOpen(n.id)}>← {n.title}</button>)}
+          </div>
+        ) : (
+          <p className="meta">{note.title.trim() ? 'Noch keine andere Notiz verweist hierher.' : 'Gib der Notiz einen Titel, damit andere auf sie verweisen können.'}</p>
+        )}
+      </div>
+    </div>
   )
 }
