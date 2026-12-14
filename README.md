@@ -5,11 +5,11 @@ Persönlicher Planer für Oberstufe und Alltag: Notizen (Cornell und weitere Vor
 ## Funktionen
 
 - **Heute (Dashboard):** Kennzahlen, Wochenübersicht mit Terminen und Aufgaben, Lernstapel, nächste Klausuren, bald Fälliges, zuletzt bearbeitete Notizen, Schnell-Eingabe.
-- **Planer:** Aufgaben mit Fälligkeitsdatum, Monatskalender und Übersicht nach Fach; Klausurenplan mit Countdown, legt auf Wunsch Lern-Aufgaben 7, 3 und 1 Tag vorher an.
+- **Planer:** Aufgaben mit Fälligkeitsdatum, Monatskalender und Übersicht nach Fach; Klausurenplan mit Countdown und Lernplan (Themen werden auf die Tage bis zur Klausur verteilt).
 - **Fokus:** Lern-Timer mit Reise-Motiv (Ziel = Fach), Flugbuch und Lernzeit pro Fach.
 - **Suche** (⌘K / Strg+K) über Notizen, Ordner, Stapel, Karten, Aufgaben und Klausuren.
-- **Karten:** Stapel, Karten mit Text und Bildern, Lernen mit „Nochmal / Schwer / Gut / Einfach“ (SM-2, wie Anki).
-- **Notizen** in Ordnern (mit Unterordnern), mit angehängten PDFs und Fotos (beim Schreiben nebeneinander sichtbar), Vorlage „Arbeitsblatt / PDF“ für mehrseitige Dokumente, und Vorlagen Cornell, Vokabeln, Begriffe & Formeln und Freitext. Aus Cornell-Fragen (`Frage :: Antwort`) und Tabellenzeilen werden per Knopfdruck Karteikarten.
+- **Karten:** Stapel, Karten mit Text und Bildern, Karten aus Fotos (Bereiche verdecken oder Texterkennung auf dem Gerät), Lernen mit „Nochmal / Schwer / Gut / Einfach“ (SM-2, wie Anki).
+- **Notizen** in Ordnern (mit Unterordnern), mit angehängten PDFs und Fotos (beim Schreiben nebeneinander sichtbar), Vorlage „Arbeitsblatt / PDF“ für mehrseitige Dokumente, Schreiben und Markieren auf Seiten (Apple Pencil), Verknüpfungen mit [[Titel]] und Rückverweisen, und Vorlagen Cornell, Vokabeln, Begriffe & Formeln und Freitext. Aus Cornell-Fragen (`Frage :: Antwort`) und Tabellenzeilen werden per Knopfdruck Karteikarten.
 - **Statistik:** heute wiederholt, Serie, Trefferquote, Verlauf der letzten 14 Tage, Kartenstand.
 - **Apple Kalender:** Termine eines iCloud-Kalenders erscheinen in der App; Aufgaben mit Datum lassen sich im Apple Kalender abonnieren.
 - **Sync:** Mit einem Konto (E-Mail + Passwort) gleichen sich alle Geräte automatisch ab.
