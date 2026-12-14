@@ -1,0 +1,29 @@
+-- Einmal im Supabase-Dashboard unter "SQL Editor" ausführen.
+create table if not exists public.items (
+  id text primary key,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  kind text not null check (kind in ('decks', 'cards', 'notes')),
+  data jsonb,
+  deleted boolean not null default false,
+  updated_at bigint not null,
+  server_updated_at timestamptz not null default now()
+);
+
+create index if not exists items_user_server_updated on public.items (user_id, server_updated_at);
+
+create or replace function public.touch_server_updated_at() returns trigger
+language plpgsql as $$
+begin
+  new.server_updated_at := now();
+  return new;
+end $$;
+
+drop trigger if exists items_touch on public.items;
+create trigger items_touch before insert or update on public.items
+  for each row execute function public.touch_server_updated_at();
+
+alter table public.items enable row level security;
+
+drop policy if exists "eigene Einträge" on public.items;
+create policy "eigene Einträge" on public.items
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
