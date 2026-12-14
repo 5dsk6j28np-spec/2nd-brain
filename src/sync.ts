@@ -100,7 +100,7 @@ export function describeSyncError(e: unknown): string {
   const tips: Record<string, string> = {
     PGRST205: 'Die Tabelle "items" fehlt: Bitte supabase/schema.sql im SQL Editor von Supabase ausführen.',
     '42P01': 'Die Tabelle "items" fehlt: Bitte supabase/schema.sql im SQL Editor von Supabase ausführen.',
-    '42501': 'Keine Berechtigung: Bitte supabase/schema.sql erneut komplett ausführen (Row Level Security).',
+    '42501': 'Keine Berechtigung: Bitte im SQL Editor ausführen: grant select, insert, update, delete on public.items to authenticated;',
   }
   const tip = err.code ? tips[err.code] : undefined
   return tip ? `${tip} (${err.code}: ${text})` : err.code ? `${err.code}: ${text}` : text
