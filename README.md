@@ -35,13 +35,9 @@ Im Repo unter **Settings → Pages** bei „Source“ **GitHub Actions** wählen
 
 1. Auf supabase.com ein Konto und ein neues Projekt anlegen.
 2. Im Projekt unter **SQL Editor** den Inhalt von [`supabase/schema.sql`](supabase/schema.sql) ausführen.
-3. Unter **Project Settings → API** die **Project URL** und den **anon/public key** kopieren.
-4. Im GitHub-Repo unter **Settings → Secrets and variables → Actions → Variables** anlegen:
-   - `SUPABASE_URL` = Project URL
-   - `SUPABASE_ANON_KEY` = anon/public key
-5. Deploy neu starten (Actions → „Deploy to GitHub Pages“ → „Run workflow“).
-6. In der App unter **Sync** ein Konto erstellen und auf jedem Gerät damit anmelden.
+3. Project URL und Publishable Key stehen in [`.env`](.env) (bereits eingetragen).
+4. Unter **Authentication → URL Configuration** als Site URL `https://5dsk6j28np-spec.github.io/2nd-brain/` eintragen (dorthin führt der Bestätigungslink aus der E-Mail).
+5. In der App unter **Sync** ein Konto erstellen und auf jedem Gerät damit anmelden.
 
-Der anon key darf öffentlich sein: Die Tabelle ist per Row Level Security geschützt, jeder sieht nur seine eigenen Einträge.
+Der Publishable Key darf öffentlich sein: Die Tabelle ist per Row Level Security geschützt, jeder sieht nur seine eigenen Einträge.
 
-Lokal entwickeln mit Sync: `.env.local` mit `VITE_SUPABASE_URL=…` und `VITE_SUPABASE_ANON_KEY=…` anlegen.
