@@ -6,6 +6,7 @@ export interface Deck {
   name: string
   subject: string
   createdAt: number
+  updatedAt?: number
 }
 
 export interface Card extends SrsState {
@@ -14,6 +15,7 @@ export interface Card extends SrsState {
   front: string
   back: string
   createdAt: number
+  updatedAt?: number
   /** Notiz, aus der die Karte erzeugt wurde (optional). */
   noteId?: string
 }
@@ -42,10 +44,21 @@ export interface Note {
   updatedAt: number
 }
 
+/** Merkt sich gelöschte Einträge, damit die Löschung auf andere Geräte übertragen wird. */
+export interface Tombstone {
+  id: string
+  kind: SyncKind
+  updatedAt: number
+}
+
+export type SyncKind = 'decks' | 'cards' | 'notes'
+export const SYNC_KINDS: SyncKind[] = ['decks', 'cards', 'notes']
+
 export const db = new Dexie('2nd-brain') as Dexie & {
   decks: EntityTable<Deck, 'id'>
   cards: EntityTable<Card, 'id'>
   notes: EntityTable<Note, 'id'>
+  tombstones: EntityTable<Tombstone, 'id'>
 }
 
 db.version(1).stores({
@@ -53,5 +66,36 @@ db.version(1).stores({
   cards: 'id, deckId, due, noteId',
   notes: 'id, subject, template, updatedAt',
 })
+
+db.version(2)
+  .stores({
+    decks: 'id, subject, createdAt, updatedAt',
+    cards: 'id, deckId, due, noteId, updatedAt',
+    notes: 'id, subject, template, updatedAt',
+    tombstones: 'id, updatedAt',
+  })
+  .upgrade(async (tx) => {
+    await tx.table('decks').toCollection().modify((d) => (d.updatedAt ??= d.createdAt))
+    await tx.table('cards').toCollection().modify((c) => (c.updatedAt ??= c.createdAt))
+  })
+
+/** Während Daten vom Server übernommen werden, keine Zeitstempel/Tombstones setzen. */
+export const syncState = { applyingRemote: false }
+
+for (const kind of SYNC_KINDS) {
+  const table = db.table(kind)
+  table.hook('creating', (_key, obj) => {
+    if (!syncState.applyingRemote) obj.updatedAt = Date.now()
+  })
+  table.hook('updating', (mods) => {
+    if (!syncState.applyingRemote && !('updatedAt' in mods)) return { updatedAt: Date.now() }
+  })
+  table.hook('deleting', function (key) {
+    if (syncState.applyingRemote) return
+    this.onsuccess = () => {
+      setTimeout(() => db.tombstones.put({ id: key as string, kind, updatedAt: Date.now() }))
+    }
+  })
+}
 
 export const uid = () => crypto.randomUUID()
