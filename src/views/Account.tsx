@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
 import { describeSyncError, syncNow } from '../sync'
 
-export default function Account() {
+export default function Account({ onSession }: { onSession?: (s: Session | null) => void }) {
   const [session, setSession] = useState<Session | null>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -11,15 +11,19 @@ export default function Account() {
 
   useEffect(() => {
     if (!supabase) return
-    supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    const update = (s: Session | null) => {
+      setSession(s)
+      onSession?.(s)
+    }
+    supabase.auth.getSession().then(({ data }) => update(data.session))
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => update(s))
     return () => data.subscription.unsubscribe()
-  }, [])
+  }, [onSession])
 
   if (!supabase)
     return (
       <section>
-        <h1>Sync</h1>
+        <h2>Konto & Sync</h2>
         <p className="muted">
           Der Abgleich zwischen deinen Geräten ist noch nicht eingerichtet. Bis dahin bleiben die Daten auf diesem Gerät.
         </p>
@@ -48,17 +52,17 @@ export default function Account() {
 
   return (
     <section>
-      <h1>Sync</h1>
+      <h2>Konto & Sync</h2>
       {session ? (
         <>
-          <p>Angemeldet als <strong>{session.user.email}</strong>. Die App gleicht sich automatisch ab.</p>
+          <p className="muted">Angemeldet als <strong style={{ color: "var(--ink)" }}>{session.user.email}</strong>. Die App gleicht sich automatisch ab.</p>
           <div className="row">
             <button className="primary" onClick={sync}>Jetzt synchronisieren</button>
             <button onClick={() => supabase!.auth.signOut()}>Abmelden</button>
           </div>
         </>
       ) : (
-        <form className="stack" onSubmit={(e) => { e.preventDefault(); auth('in') }}>
+        <form className="panel stack" onSubmit={(e) => { e.preventDefault(); auth('in') }}>
           <p className="muted">Melde dich auf jedem Gerät mit demselben Konto an, dann sind Notizen und Karten überall gleich.</p>
           <input type="email" placeholder="E-Mail" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           <input type="password" placeholder="Passwort" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />

@@ -73,8 +73,8 @@ async function doSync() {
   for (const t of await db.tombstones.where('updatedAt').above(lastPush).toArray()) {
     out.push({ id: t.id, kind: t.kind, data: null, deleted: true, updated_at: t.updatedAt })
   }
-  for (let i = 0; i < out.length; i += 500) {
-    const { error } = await supabase.from('items').upsert(out.slice(i, i + 500))
+  for (let i = 0; i < out.length; i += 100) {
+    const { error } = await supabase.from('items').upsert(out.slice(i, i + 100))
     if (error) throw error
   }
   localStorage.setItem(LAST_PUSH, String(startedAt))
@@ -98,8 +98,9 @@ export function describeSyncError(e: unknown): string {
   const parts = [err.message, err.details, err.hint].filter(Boolean)
   const text = parts.length ? parts.join(' – ') : JSON.stringify(e)
   const tips: Record<string, string> = {
-    PGRST205: 'Die Tabelle "items" fehlt: Bitte supabase/schema.sql im SQL Editor von Supabase ausführen.',
+    PGRST205: 'Eine Tabelle fehlt in Supabase: Bitte supabase/migration-002.sql (bei neuem Projekt schema.sql) im SQL Editor ausführen.',
     '42P01': 'Die Tabelle "items" fehlt: Bitte supabase/schema.sql im SQL Editor von Supabase ausführen.',
+    '23514': 'Neue Datentypen (ToDos, Statistik) sind in Supabase noch nicht erlaubt: Bitte supabase/migration-002.sql im SQL Editor ausführen.',
     '42501': 'Keine Berechtigung: Bitte im SQL Editor ausführen: grant select, insert, update, delete on public.items to authenticated;',
   }
   const tip = err.code ? tips[err.code] : undefined

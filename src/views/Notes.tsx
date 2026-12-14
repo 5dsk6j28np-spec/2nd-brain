@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { db, uid, type CornellContent, type FreeContent, type Note, type NoteTemplate, type PairsContent } from '../db'
 import { newSrsState } from '../srs'
 import { TEMPLATES, cardsFromNote, emptyContent } from '../templates'
+import { IconBack } from '../icons'
 
 export default function Notes() {
   const [openId, setOpenId] = useState<string | null>(null)
@@ -27,6 +28,7 @@ export default function Notes() {
   return (
     <section>
       <h1>Notizen</h1>
+      <p className="subtitle">Neue Notiz mit Vorlage beginnen</p>
       <div className="templates">
         {TEMPLATES.map((t) => (
           <button key={t.id} onClick={() => create(t.id)}>
@@ -40,9 +42,12 @@ export default function Notes() {
           <h2>{subject}</h2>
           <ul className="list">
             {list.map((n) => (
-              <li key={n.id} onClick={() => setOpenId(n.id)}>
-                <strong>{n.title || 'Ohne Titel'}</strong>
-                <span className="pill">{TEMPLATES.find((t) => t.id === n.template)?.label}</span>
+              <li key={n.id} className="click" onClick={() => setOpenId(n.id)}>
+                <div className="grow">
+                  <span className="title">{n.title || 'Ohne Titel'}</span>
+                  <span className="meta">{new Date(n.updatedAt).toLocaleDateString('de-DE')}</span>
+                </div>
+                <span className="tag">{TEMPLATES.find((t) => t.id === n.template)?.label}</span>
               </li>
             ))}
           </ul>
@@ -91,11 +96,9 @@ function NoteEditor({ note: initial, onBack }: { note: Note; onBack: () => void 
 
   return (
     <section>
-      <button className="link" onClick={onBack}>← Alle Notizen</button>
-      <div className="row">
-        <input className="title" placeholder="Titel" value={note.title} onChange={(e) => save({ title: e.target.value })} />
-        <input placeholder="Fach" value={note.subject} onChange={(e) => save({ subject: e.target.value })} />
-      </div>
+      <button className="ghost back" onClick={onBack}><IconBack /> Notizen</button>
+      <input className="title-input" placeholder="Titel" value={note.title} onChange={(e) => save({ title: e.target.value })} />
+      <input className="subject-input" placeholder="Fach hinzufügen" value={note.subject} onChange={(e) => save({ subject: e.target.value })} />
 
       {note.template === 'cornell' && <CornellEditor c={note.content as CornellContent} set={setContent} />}
       {(note.template === 'vocab' || note.template === 'definitions') && (
@@ -119,9 +122,9 @@ function NoteEditor({ note: initial, onBack }: { note: Note; onBack: () => void 
             <button className="primary" onClick={toCards}>Karteikarten erstellen</button>
           </>
         )}
-        <button className="danger" onClick={remove}>Löschen</button>
+        <button className="ghost danger" onClick={remove}>Notiz löschen</button>
       </div>
-      {msg && <p className="muted">{msg}</p>}
+      {msg && <p className="muted small">{msg}</p>}
     </section>
   )
 }
@@ -162,12 +165,12 @@ function PairsEditor({ c, set, labels }: { c: PairsContent; set: (c: PairsConten
           <tr key={i}>
             <td><input value={p.left} onChange={(e) => update(i, 'left', e.target.value)} /></td>
             <td><input value={p.right} onChange={(e) => update(i, 'right', e.target.value)} /></td>
-            <td><button className="link" onClick={() => set({ pairs: c.pairs.filter((_, j) => j !== i) })}>✕</button></td>
+            <td><button className="ghost" onClick={() => set({ pairs: c.pairs.filter((_, j) => j !== i) })} aria-label="Zeile löschen">✕</button></td>
           </tr>
         ))}
       </tbody>
       <tfoot>
-        <tr><td colSpan={3}><button onClick={() => set({ pairs: [...c.pairs, { left: '', right: '' }] })}>+ Zeile</button></td></tr>
+        <tr><td colSpan={3}><button className="ghost" onClick={() => set({ pairs: [...c.pairs, { left: '', right: '' }] })}>+ Zeile</button></td></tr>
       </tfoot>
     </table>
   )
